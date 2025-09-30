@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ফোন বুক অ্যাপ</title>
+  <style>
+    :root{
+      --card-bg:#fff;
+      --page-bg:#f2f6fb;
+      --accent:#0b74de;
+      --muted:#6b7280;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: "Segoe UI", Roboto, "Noto Sans Bengali", Arial, sans-serif;
+      background:   greenyellow;
+      color:#0f1724;
+      padding:20px;
+      -webkit-font-smoothing:antialiased;
+    }
+    .container{
+      max-width:900px;
+      margin:0 auto;
+    }
+    header{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-bottom:10px;
+    }
+    header h1{
+      font-size:50px;
+      margin:0;
+      margin-left: 220px;
+    }
+    .card{
+      background:var(--card-bg);
+      border-radius:12px;
+      padding:16px;
+      box-shadow:0 6px 18px rgba(11,20,40,0.06);
+      margin-bottom:5px;
+    }
+    form{display:flex;gap:8px;flex-wrap:wrap}
+    .form-row{flex:1 1 220px; min-width:180px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type="text"]{
+      width:100%;
+      padding:10px 12px;
+      border-radius:8px;
+      border:1px solid #e6e9ef;
+      font-size:15px;
+    }
+    .actions{display:flex;gap:8px;align-items:flex-end}
+    button{
+      padding:10px 14px;
+      border-radius:10px;
+      border:0;
+      font-size:15px;
+      cursor:pointer;
+    }
+    .btn-primary{background:var(--accent);color:#fff}
+    .btn-ghost{background:#eef4ff;color:var(--accent);border:1px solid rgba(11,116,222,0.08)}
+    .btn-danger{background:#ffefef;color:#b91c1c}
+    .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .search{
+      margin-bottom:12px;
+      display:flex;
+      gap:8px;
+    }
+    .search input{flex:1; padding:8px 10px}
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:15px;
+    }
+    th, td{
+      text-align:left;
+      padding:10px 8px;
+      border-bottom:1px solid #eef2f7;
+    }
+    th{color:var(--muted);font-weight:600;font-size:13px}
+    .empty{padding:18px;text-align:center;color:var(--muted)}
+    .small{font-size:13px;color:var(--muted)}
+    @media(max-width:640px){
+      form{flex-direction:column}
+      .actions{align-items:center}
+      header{gap:8px}
+      header h1{font-size:18px}
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      
+      <div>
+        <h1>ফোন বুক অ্যাপ</h1>
+        
+      </div>
+    </header>
+
+    <section class="card" aria-labelledby="add-heading">
+      <h2 id="add-heading" style="margin:0 0 10px 0;font-size:16px">নতুন ফোন নাম্বার যোগ করুন</h2>
+      <form id="entryForm" onsubmit="return false;">
+        <div class="form-row">
+          <label for="name">নাম</label>
+          <input id="name" type="text" placeholder="আপনার বন্ধুর নাম লিখুন" />
+        </div>
+        <div class="form-row">
+          <label for="phone">ফোন নম্বর</label>
+          <input id="phone" type="text" placeholder="01XXXXXXXXX (বাংলাদেশ)" maxlength="20" />
+        </div>
+        <div class="actions">
+          <button id="addBtn" class="btn-primary">যোগ করুন</button>
+          <button id="clearBtn" class="btn-ghost" type="button">ফর্ম ক্লিয়ার</button>
+        </div>
+      </form>
+      <div id="msg" class="small" style="margin-top:10px;color:#b91c1c;display:none"></div>
+    </section>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <div style="font-weight:600">আপনার কন্ট্যাক্টগুলো</div>
+        <div class="controls">
+          <div class="search">
+            <input id="search" placeholder="কীওয়ার্ড দিয়ে খুঁজুন (নাম বা নম্বর)" />
+            <button id="clearAll" class="btn-danger" title="সব মুছে ফেলুন">সব মুছে ফেলুন</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="listArea">
+        <!-- তালিকা এখানে রেন্ডার হবে -->
+        <table id="contactsTable" aria-live="polite">
+          <thead>
+            <tr><th>নাম</th><th>ফোন</th><th style="width:120px">অ্যাকশন</th></tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div id="empty" class="empty" style="display:none">কোনো কন্ট্যাক্ট নেই — উপরের ফর্ম দিয়ে যোগ করুন।</div>
+      </div>
+    </section>
+   
+  </div>
+
+  <script>
+    // Key for localStorage
+    const STORAGE_KEY = 'simple_phonebook_contacts_v1';
+
+    // Elements
+    const nameInput = document.getElementById('name');
+    const phoneInput = document.getElementById('phone');
+    const addBtn = document.getElementById('addBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const tbody = document.getElementById('tbody');
+    const emptyEl = document.getElementById('empty');
+    const msgEl = document.getElementById('msg');
+    const searchInput = document.getElementById('search');
+    const clearAllBtn = document.getElementById('clearAll');
+
+    // Load contacts from localStorage or empty array
+    function loadContacts(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      }catch(e){
+        console.error(e);
+        return [];
+      }
+    }
+
+    function saveContacts(list){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function showMessage(text, timeout = 3000){
+      msgEl.textContent = text;
+      msgEl.style.display = text ? 'block' : 'none';
+      if(timeout && text){
+        setTimeout(()=>{ msgEl.style.display = 'none'; }, timeout);
+      }
+    }
+
+    function validatePhone(raw){
+      // strip spaces, +, hyphen, parentheses
+      const cleaned = raw.replace(/[^\d]/g,'');
+      // Basic: at least 7 digits (adjust as needed). For BD: allow 10-13 maybe.
+      return cleaned.length >= 7 && cleaned.length <= 15 ? cleaned : null;
+    }
+
+    function renderContacts(filter = ''){
+      const list = loadContacts();
+      const q = filter.trim().toLowerCase();
+      const filtered = list.filter(c => {
+        return c.name.toLowerCase().includes(q) || c.phone.includes(q);
+      });
+
+      tbody.innerHTML = '';
+      if(filtered.length === 0){
+        emptyEl.style.display = list.length ? 'none' : 'block';
+        // if list exists but no match
+        if(list.length && q) {
+          tbody.innerHTML = '<tr><td colspan="3" class="empty">কোনো মিল পাওয়া যায়নি।</td></tr>';
+        }
+        return;
+      } else {
+        emptyEl.style.display = 'none';
+      }
+
+      filtered.forEach((c, idx) => {
+        const tr = document.createElement('tr');
+        const tdName = document.createElement('td');
+        tdName.textContent = c.name;
+        const tdPhone = document.createElement('td');
+        tdPhone.textContent = c.phone;
+        const tdAct = document.createElement('td');
+
+        // Delete button
+        const del = document.createElement('button');
+        del.textContent = 'মুছুন';
+        del.className = 'btn-ghost';
+        del.style.padding = '6px 8px';
+        del.onclick = () => {
+          if(confirm(`"${c.name}" নামের কন্ট্যাক্টটি মুছে ফেলবেন?`)){
+            deleteContact(c.id);
+          }
+        };
+
+        tdAct.appendChild(del);
+        tr.appendChild(tdName);
+        tr.appendChild(tdPhone);
+        tr.appendChild(tdAct);
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Create unique id
+    function uid(){
+      return Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+    }
+
+    function addContact(name, rawPhone){
+      const cleaned = validatePhone(rawPhone);
+      if(!name || !cleaned){
+        showMessage('সঠিক নাম ও ফোন নম্বর দিয়ে চেষ্টা করুন। (ফোনে কমপক্ষে 7 টি সংখ্যা থাকা দরকার)', 4000);
+        return;
+      }
+      const list = loadContacts();
+
+      // prevent exact duplicate phone
+      if(list.some(c => c.phone === cleaned)){
+        showMessage('এই নম্বরটি আগে থেকে আছে।', 3000);
+        return;
+      }
+
+      list.unshift({ id: uid(), name: name.trim(), phone: cleaned });
+      saveContacts(list);
+      renderContacts(searchInput.value || '');
+      nameInput.value = '';
+      phoneInput.value = '';
+      nameInput.focus();
+      showMessage('কন্ট্যাক্ট যোগ হয়েছে।', 2000);
+    }
+
+    function deleteContact(id){
+      const list = loadContacts().filter(c => c.id !== id);
+      saveContacts(list);
+      renderContacts(searchInput.value || '');
+      showMessage('কন্ট্যাক্ট মুছে ফেলা হয়েছে।', 2000);
+    }
+
+    function clearAll(){
+      if(!confirm('আপনি কি নিজে নিশ্চিতভাবে সব কন্ট্যাক্ট মুছতে চান?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      renderContacts();
+      showMessage('সমস্ত কন্ট্যাক্ট মুছে ফেলা হয়েছে।', 2000);
+    }
+
+    // Events
+    addBtn.addEventListener('click', () => {
+      addContact(nameInput.value, phoneInput.value);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      nameInput.value = '';
+      phoneInput.value = '';
+      msgEl.style.display = 'none';
+      nameInput.focus();
+    });
+
+    searchInput.addEventListener('input', () => {
+      renderContacts(searchInput.value);
+    });
+
+    clearAllBtn.addEventListener('click', () => clearAll());
+
+    // keyboard: Enter in phone field adds
+    phoneInput.addEventListener('keydown', (e) => {
+      if(e.key === 'Enter') addContact(nameInput.value, phoneInput.value);
+    });
+
+    // initial render
+    renderContacts();
+  </script>
+
+
+
+  <button style=" max-height: auto; background: #FFF8DC; margin-left: 207px;  border: red;  margin-top: 2px;">  
+<table align="center">
+
+  <tr>
+
+<td><p style=" margin-right: 0px; margin-left: 0px; font-family:Arial Black; font-size: 15px;">Email: mdmamun1581@gmail<a href="mailto:mdmamun1581@gmail.com">.com</a></p></td>
+
+<td><p style=" margin-right: 0px; margin-left: 37px; font-family:Arial Black; font-size: 15px;">  Mobile: 01773656574</p></td>
+
+<td><p style=" margin-right: 0px; margin-left: 37px; font-family:Arial Black; font-size: 15px;">WebSite: bdmamunsir.github.io/<a href="bdmamunsir.github.io/.com">.com</a></p></td>
+
+</tr>
+</table>
+
+
+
+
+ <p  style="margin-left: 625px; font-style: italic; font-family:Arial Black; font-size: 20px;">My Social Media </p>
+
+
+
+<a href="https://www.youtube.com/@Bdmamunsir"><img src="Capture.PNG" alt="YouTube" style=" margin-left: 618px;  border-radius: 20px; background-color: transparent; width: 28px; height: 28px;" width="28" height="28" ></a>
+
+<a href="https://www.facebook.com/bdmamunsir"><img src="Picture1.png" alt="Facebook"  style=" margin-left: 10px;  border-radius: 20px; background-color: transparent; width: 28px; height: 28px;" width="28" height="28"></a>
+
+<a href="https://www.linkedin.com"><img src="Untitled-1.png" alt="LinkedIn"  style="  margin-left: 5px;  border-radius: 20px; background-color: transparent; width: 28px; height: 28px;" width="28" height="28"></a>
+
+
+ 
+
+
+<p><a href="https://www.youtube.com/@Bdmamunsir" role="menuitem" style=" text-decoration: none; color: brown; text-align: center; font-style: italic; font-family: arial black; font-size: 17px;  margin-left: 70px;">Design By Md.Mamun</a></p>
+</button>
+
+</body>
+</html>
